@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23536dfe'/%3E%3Cpath d='M18 18v8m28-8v8M14 30h36M18 24h28v26H18z' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='m25 39 5 5 10-11' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>Diária — Gestão de equipe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #788399;
+      --line: #e7eaf0;
+      --paper: #fff;
+      --canvas: #f5f7fb;
+      --nav: #10172a;
+      --blue: #536dfe;
+      --blue-dark: #4058e9;
+      --blue-soft: #eef0ff;
+      --green: #14866b;
+      --green-soft: #e8f7f1;
+      --amber: #a76a13;
+      --amber-soft: #fff4df;
+      --red: #bd4d4d;
+      --shadow: 0 12px 34px rgba(27, 44, 80, .055);
+      font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 5; display: flex; width: 250px; flex-direction: column; padding: 27px 17px 18px; color: #fff; background: var(--nav); }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 9px 37px; }
+    .brand-mark { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; color: white; background: linear-gradient(145deg, #8091ff, #5269f2); box-shadow: 0 8px 19px #536dfe44; object-fit: cover; }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font: 800 16px Manrope, sans-serif; letter-spacing: -.5px; }
+    .brand-caption { margin-top: 3px; color: #8c98b0; font-size: 10px; letter-spacing: 1.15px; text-transform: uppercase; }
+    .nav-label { padding: 0 11px 11px; color: #69758d; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item { display: flex; min-height: 45px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 10px; color: #a7b1c4; background: transparent; text-align: left; transition: .16s; }
+    .nav-item:hover { color: #fff; background: #ffffff10; }
+    .nav-item.active { color: #fff; background: #36446a; box-shadow: inset 3px 0 #8e9bff; }
+    .nav-item svg { width: 18px; height: 18px; }
+    .nav-item span { font-size: 13px; font-weight: 600; }
+    .sidebar-bottom { margin-top: auto; }
+    .secure-note { padding: 13px; border: 1px solid #ffffff14; border-radius: 12px; color: #9da9bd; background: #ffffff09; font-size: 11px; line-height: 1.55; }
+    .secure-note strong { display: block; margin-bottom: 4px; color: #fff; }
+    .sidebar-foot { padding: 15px 9px 0; color: #69758d; font-size: 10px; }
+    .main { min-height: 100vh; margin-left: 250px; }
+    .topbar { position: sticky; top: 0; z-index: 3; display: flex; height: 72px; align-items: center; justify-content: space-between; padding: 0 36px; border-bottom: 1px solid var(--line); background: #ffffffeb; backdrop-filter: blur(12px); }
+    .topbar-title { color: #69758d; font-size: 12px; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .today { color: var(--muted); font-size: 12px; }
+    .avatar { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 50%; color: #4053bc; background: #e9edff; font-size: 11px; font-weight: 800; }
+    .content { width: min(1440px, 100%); margin: 0 auto; padding: 33px 36px 55px; }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
+    .eyebrow { margin-bottom: 7px; color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; }
+    h1 { margin: 0; font: 800 clamp(25px, 3vw, 31px)/1.2 Manrope, sans-serif; letter-spacing: -1.2px; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+    .btn { display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid transparent; border-radius: 9px; font-size: 12px; font-weight: 700; transition: .16s; }
+    .btn:disabled { cursor: not-allowed; opacity: .48; }
+    .btn[hidden] { display: none; }
+    .btn-primary { color: #fff; background: var(--blue); box-shadow: 0 5px 13px #536dfe30; }
+    .btn-primary:hover { transform: translateY(-1px); background: var(--blue-dark); }
+    .btn-light { color: #4a5870; border-color: var(--line); background: #fff; }
+    .btn-light:hover { border-color: #cbd2e0; background: #fafbfe; }
+    .btn svg { width: 15px; height: 15px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 19px; }
+    .stat-card, .panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); box-shadow: var(--shadow); }
+    .stat-card { min-height: 132px; padding: 17px 18px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .stat-icon { display: grid; width: 33px; height: 33px; place-items: center; border-radius: 9px; }
+    .stat-icon svg { width: 17px; height: 17px; }
+    .icon-blue { color: #536dfe; background: #eef0ff; }
+    .icon-green { color: #13836a; background: #e8f7f1; }
+    .icon-amber { color: #a76a13; background: #fff4df; }
+    .icon-slate { color: #596a84; background: #eef1f6; }
+    .stat-value { margin-top: 12px; font: 800 25px Manrope, sans-serif; letter-spacing: -.8px; }
+    .stat-foot { margin-top: 4px; color: #97a1b1; font-size: 10px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(290px, .9fr); gap: 17px; }
+    .content-panel { margin-top: 17px; }
+    .panel-head { display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 19px; border-bottom: 1px solid #edf0f5; }
+    .panel-title { font-size: 13px; font-weight: 800; }
+    .panel-subtitle { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .text-button { padding: 6px; border: 0; color: var(--blue); background: none; font-size: 11px; font-weight: 750; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 590px; border-collapse: collapse; }
+    th { padding: 11px 15px; color: #8691a3; background: #fbfcfe; font-size: 9px; font-weight: 800; letter-spacing: .55px; text-align: left; text-transform: uppercase; white-space: nowrap; }
+    td { padding: 12px 15px; border-top: 1px solid #f0f2f6; color: #46546b; font-size: 11px; vertical-align: middle; }
+    .person-cell { display: flex; align-items: center; gap: 9px; }
+    .person-avatar { display: grid; width: 29px; height: 29px; flex: 0 0 29px; place-items: center; border-radius: 50%; color: #4b5fc0; background: #eef1ff; font-size: 9px; font-weight: 800; }
+    .person-name { color: #27354b; font-size: 11px; font-weight: 700; }
+    .pill { display: inline-flex; padding: 4px 8px; border-radius: 99px; font-size: 9px; font-weight: 750; white-space: nowrap; }
+    .pill-green { color: #168266; background: var(--green-soft); }
+    .pill-blue { color: #485dd1; background: var(--blue-soft); }
+    .pill-amber { color: #a76a13; background: var(--amber-soft); }
+    .pill-red { color: #b9473d; background: #fff0ef; }
+    .money { font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
+    .activity-list { display: grid; }
+    .activity-item { display: flex; align-items: flex-start; gap: 11px; padding: 14px 18px; border-bottom: 1px solid #f0f2f6; }
+    .activity-dot { width: 29px; height: 29px; flex: 0 0 29px; border-radius: 50%; background: #e8edff; }
+    .activity-dot.advance { background: #fff4e2; }
+    .activity-copy { min-width: 0; flex: 1; }
+    .activity-title { color: #3c4a60; font-size: 10px; line-height: 1.45; }
+    .activity-date, .field-hint { margin-top: 4px; color: #929daf; font-size: 10px; }
+    .activity-amount { color: #4b5a70; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .filter-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 11px; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+    .field { display: grid; min-width: 0; gap: 6px; }
+    .field label { color: #738098; font-size: 10px; font-weight: 700; }
+    .field input, .field select { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid #dfe4ed; border-radius: 8px; outline: 0; color: #26344b; background: #fff; }
+    .field input:focus, .field select:focus { border-color: #8799f2; box-shadow: 0 0 0 3px #536dfe18; }
+    .search-field { min-width: 210px; flex: 1; }
+    .date-summary { display: flex; min-height: 42px; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border: 1px solid #e8ecff; border-radius: 9px; color: #58667d; background: #f6f8ff; font-size: 11px; }
+    .date-summary strong { color: #344aaf; font-size: 12px; }
+    .empty { padding: 38px 20px; color: #8b96a8; font-size: 12px; text-align: center; }
+    .empty strong { display: block; margin-bottom: 5px; color: #44536b; font-size: 13px; }
+    .table-footer { display: flex; justify-content: space-between; gap: 10px; padding: 12px 18px; color: #8d98aa; font-size: 10px; }
+    .report-totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 15px 18px; }
+    .report-total { padding: 11px 12px; border-radius: 9px; background: #f8f9fc; }
+    .report-total span { display: block; color: #8190a4; font-size: 9px; }
+    .report-total strong { display: block; margin-top: 4px; color: #34435b; font-size: 14px; }
+    .report-total.net strong { color: #168565; }
+    .danger-link { padding: 4px 0; border: 0; color: var(--red); background: none; font-size: 10px; font-weight: 750; }
+    .payment-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .payment-actions .btn { min-height: 31px; padding: 0 9px; font-size: 10px; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: #101a306b; }
+    .modal { width: min(480px, 100%); max-height: min(90vh, 760px); overflow-y: auto; border-radius: 15px; background: #fff; box-shadow: 0 24px 80px #101a3040; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 19px 21px 16px; border-bottom: 1px solid var(--line); }
+    .modal-title { font: 800 16px Manrope, sans-serif; }
+    .modal-description { margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .close-button { padding: 0 2px; border: 0; color: #8893a6; background: none; font-size: 22px; }
+    .modal-body { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 19px 21px; }
+    .modal-body .full { grid-column: 1 / -1; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 21px; border-top: 1px solid var(--line); }
+    .toast { position: fixed; bottom: 20px; left: 50%; z-index: 20; max-width: min(92vw, 520px); padding: 12px 17px; transform: translate(-50%, 12px); border-radius: 10px; color: #fff; background: #18243a; box-shadow: var(--shadow); font-size: 12px; opacity: 0; pointer-events: none; transition: .2s; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .auth-wrap { width: min(430px, 100%); margin: 7vh auto; }
+    .auth-card { padding: 27px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+    .auth-card h2 { margin: 0 0 7px; font: 800 19px Manrope, sans-serif; }
+    .auth-card p { margin: 0 0 19px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .auth-card .field { margin-bottom: 13px; }
+    .auth-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 17px; }
+    .mobile-nav { display: none; }
+    @media (max-width: 1100px) {
+      .sidebar { width: 220px; }
+      .main { margin-left: 220px; }
+      .content { padding-right: 25px; padding-left: 25px; }
+      .topbar { padding-right: 25px; padding-left: 25px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .topbar { height: 60px; padding: 0 16px; }
+      .content { padding: 24px 15px 92px; }
+      .today { display: none; }
+      .page-heading { display: block; }
+      .page-heading .actions { justify-content: flex-start; margin-top: 15px; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 5px max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+      .mobile-nav .nav-item { min-height: 49px; flex-direction: column; justify-content: center; gap: 3px; padding: 3px 1px; border-radius: 7px; color: #8a95a8; }
+      .mobile-nav .nav-item span { font-size: 8px; }
+      .mobile-nav .nav-item.active { color: var(--blue); background: #edf1ff; box-shadow: none; }
+      .filter-bar { padding: 13px; }
+      .filter-bar .field { flex: 1 1 135px; }
+      .report-totals { margin-right: 13px; margin-left: 13px; }
+    }
+    @media (max-width: 390px) {
+      .stats { gap: 9px; }
+      .stat-card { min-height: 112px; padding: 12px; }
+      .stat-value { font-size: 21px; }
+      .modal-body { grid-template-columns: 1fr; }
+      .modal-body .full { grid-column: auto; }
+      .report-totals { gap: 7px; }
+      .report-total { padding: 9px; }
+      .report-total strong { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-mark" src="Logo.jpeg" alt="Ideal Service">
+        <div><div class="brand-name">Ideal Service</div><div class="brand-caption">Gestão de equipe</div></div>
+      </div>
+      <div class="nav-label">Menu principal</div>
+      <nav class="nav-list" id="desktop-nav" aria-label="Menu principal"></nav>
+      <div class="sidebar-bottom">
+        <div class="secure-note"><strong>Dados protegidos</strong>Funcionários, presenças e chaves Pix ficam na sua conta Supabase.</div>
+        <div class="sidebar-foot">Controle de diárias · versão 2.0</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title" id="breadcrumb">Visão geral</div>
+        <div class="topbar-right"><span class="today" id="today-label"></span><div class="avatar" id="profile-avatar" aria-label="Perfil">DI</div><button class="btn btn-light" type="button" id="sign-out" hidden>Sair</button></div>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Navegação"></nav>
+  </div>
+  <div id="modal-root"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      "use strict";
+
+      const CONFIG_KEY = "diaria-supabase-config-v1";
+      const CACHE_KEY = "diaria-app-cache-v2";
+      const navItems = [
+        { id: "inicio", label: "Resumo", icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z"/>' },
+        { id: "equipe", label: "Equipe", icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
+        { id: "presencas", label: "Presenças", icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 4h.01M12 14h.01M16 14h.01"/>' },
+        { id: "adiantamentos", label: "Adiantamentos", icon: '<path d="M3 7h18v13H3z"/><path d="M3 7l2-3h14l2 3M16 13h2"/><circle cx="10" cy="13.5" r="2.5"/>' },
+        { id: "pagamentos", label: "Pagamentos", icon: '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' }
+      ];
+      const money = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
+      const today = () => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      };
+      const parseDate = (value) => {
+        if (!value) return null;
+        const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+        return new Date(year, month - 1, day, 12);
+      };
+      const dateLabel = (value, options = { day: "2-digit", month: "short", year: "numeric" }) => {
+        const date = parseDate(value);
+        return date ? new Intl.DateTimeFormat("pt-BR", options).format(date) : "—";
+      };
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+      const uid = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      const icons = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+      const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
+      const state = { employees: [], attendances: [], advances: [], payments: [] };
+      let config = readConfig();
+      let client = null;
+      let user = null;
+      let currentPage = "inicio";
+      let employeeSearch = "";
+      let payrollDate = today();
+      let toastTimer;
+      let saveQueue = Promise.resolve();
+
+      function readConfig() {
+        try {
+          const value = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+          return value && typeof value.url === "string" && typeof value.anonKey === "string" ? value : null;
+        } catch (error) {
+          console.error("Configuração local inválida:", error);
+          return null;
+        }
+      }
+      function showToast(message) {
+        const element = document.getElementById("toast");
+        element.textContent = message;
+        element.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => element.classList.remove("show"), 3200);
+      }
+      function heading(eyebrow, title, subtitle, actions = "") {
+        return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="subtitle">${subtitle}</p></div><div class="actions">${actions}</div></div>`;
+      }
+      function button(label, action, kind = "primary", icon = "") {
+        return `<button class="btn btn-${kind}" type="button" data-action="${action}">${icon ? icons(icon) : ""}${label}</button>`;
+      }
+      function table(headers, rows, emptyText) {
+        if (!rows.length) return `<div class="empty"><strong>Nenhum registro por aqui</strong>${emptyText}</div>`;
+        return `<div class="table-wrap"><table><thead><tr>${headers.map((value) => `<th>${value}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+      }
+      function personCell(name) {
+        return `<div class="person-cell"><span class="person-avatar">${escapeHtml(initials(name))}</span><span class="person-name">${escapeHtml(name)}</span></div>`;
+      }
+      function employeeName(id) {
+        return state.employees.find((employee) => employee.id === id)?.name || "Funcionário removido";
+      }
+      function getWeek(dateValue) {
+        const startDate = parseDate(dateValue);
+        startDate.setDate(startDate.getDate() - ((startDate.getDay() + 6) % 7));
+        const endDate = new Date(startDate);
+        endDate.setDate(endDate.getDate() + 6);
+        const format = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        return { start: format(startDate), end: format(endDate) };
+      }
+      function weekTotals() {
+        const period = getWeek(payrollDate);
+        const attendances = state.attendances.filter((item) => item.date >= period.start && item.date <= period.end);
+        const advances = state.advances.filter((item) => item.date >= period.start && item.date <= period.end);
+        const rows = new Map();
+        attendances.forEach((item) => {
+          const row = rows.get(item.employeeId) || { employeeId: item.employeeId, days: 0, earned: 0, advanced: 0 };
+          row.days += 1;
+          row.earned += Number(item.rate);
+          rows.set(item.employeeId, row);
+        });
+        advances.forEach((item) => {
+          const row = rows.get(item.employeeId) || { employeeId: item.employeeId, days: 0, earned: 0, advanced: 0 };
+          row.advanced += Number(item.amount);
+          rows.set(item.employeeId, row);
+        });
+        return { ...period, rows: [...rows.values()] };
+      }
+      function renderNav() {
+        const markup = () => navItems.map((item) => `<button class="nav-item ${currentPage === item.id ? "active" : ""}" type="button" data-page="${item.id}" ${currentPage === item.id ? 'aria-current="page"' : ""}>${icons(item.icon)}<span>${item.label}</span></button>`).join("");
+        document.getElementById("desktop-nav").innerHTML = markup();
+        document.getElementById("mobile-nav").innerHTML = markup();
+      }
+      function render() {
+        renderNav();
+        const titles = { inicio: "Resumo", equipe: "Equipe", presencas: "Presenças", adiantamentos: "Adiantamentos", pagamentos: "Pagamentos" };
+        document.getElementById("breadcrumb").textContent = titles[currentPage];
+        document.getElementById("today-label").textContent = dateLabel(today(), { weekday: "short", day: "numeric", month: "short" });
+        document.getElementById("profile-avatar").textContent = initials(user?.email || "DI");
+        document.getElementById("profile-avatar").title = user?.email || "Perfil";
+        document.getElementById("sign-out").hidden = !user;
+        document.getElementById("content").innerHTML = ({
+          inicio: dashboardPage,
+          equipe: employeesPage,
+          presencas: attendancePage,
+          adiantamentos: advancesPage,
+          pagamentos: paymentsPage
+        }[currentPage] || dashboardPage)();
+        bindContent();
+      }
+      function stat(label, value, note, icon, tone) {
+        return `<div class="stat-card"><div class="stat-top"><span>${label}</span><span class="stat-icon ${tone}">${icons(icon)}</span></div><div class="stat-value">${value}</div><div class="stat-foot">${note}</div></div>`;
+      }
+      function dashboardPage() {
+        const period = getWeek(today());
+        const attended = state.attendances.filter((item) => item.date >= period.start && item.date <= period.end);
+        const advanced = state.advances.filter((item) => item.date >= period.start && item.date <= period.end).reduce((sum, item) => sum + Number(item.amount), 0);
+        const earned = attended.reduce((sum, item) => sum + Number(item.rate), 0);
+        const recent = [
+          ...state.attendances.map((item) => ({ ...item, type: "Presença", amount: item.rate })),
+          ...state.advances.map((item) => ({ ...item, type: "Adiantamento", amount: item.amount }))
+        ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+        const byDay = new Map();
+        attended.forEach((item) => {
+          const row = byDay.get(item.date) || { count: 0, amount: 0 };
+          row.count += 1;
+          row.amount += Number(item.rate);
+          byDay.set(item.date, row);
+        });
+        const weeklyRows = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b))
+          .map(([date, row]) => `<tr><td>${dateLabel(date, { weekday: "short", day: "2-digit", month: "short" })}</td><td>${row.count}</td><td class="money">${money(row.amount)}</td></tr>`);
+        return `${heading("PAINEL DE CONTROLE", "Resumo da equipe", "Acompanhe presenças, diárias e pagamentos desta semana.", `${button("Lançar presença", "new-attendance", "primary", '<path d="M12 5v14M5 12h14"/>')}${button("Fechar semana", "go-payments", "light")}`)}
+          <section class="stats">
+            ${stat("Funcionários ativos", state.employees.length, "No cadastro da equipe", '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/>', "icon-blue")}
+            ${stat("Presenças na semana", attended.length, `${dateLabel(period.start)} a ${dateLabel(period.end)}`, '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>', "icon-green")}
+            ${stat("Total em diárias", money(earned), "Valor bruto desta semana", '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', "icon-amber")}
+            ${stat("Adiantamentos", money(advanced), "Descontos desta semana", '<path d="M3 7h18v13H3z"/><path d="M3 7l2-3h14l2 3"/>', "icon-slate")}
+          </section>
+          <section class="dashboard-grid">
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Presenças da semana</div><div class="panel-subtitle">${dateLabel(period.start)} — ${dateLabel(period.end)}</div></div><button class="text-button" type="button" data-page="presencas">Ver histórico</button></div>
+              ${table(["Dia", "Pessoas", "Total de diárias"], weeklyRows, "Lance as presenças para ver o resumo semanal.")}
+              <div class="table-footer"><span>${attended.length} presença${attended.length === 1 ? "" : "s"}</span><strong>Total líquido estimado: ${money(earned - advanced)}</strong></div></div>
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Atividade recente</div><div class="panel-subtitle">Últimos lançamentos</div></div></div>
+              ${recent.length ? `<div class="activity-list">${recent.map((item) => `<div class="activity-item"><span class="activity-dot ${item.type === "Adiantamento" ? "advance" : ""}"></span><div class="activity-copy"><div class="activity-title">${item.type} de <strong>${escapeHtml(employeeName(item.employeeId))}</strong></div><div class="activity-date">${dateLabel(item.date)}</div></div><div class="activity-amount">${money(item.amount)}</div></div>`).join("")}</div>` : '<div class="empty"><strong>Sem lançamentos ainda</strong>Comece adicionando a equipe e registrando as presenças.</div>'}</div>
+          </section>`;
+      }
+      function employeesPage() {
+        const query = employeeSearch.toLocaleLowerCase("pt-BR");
+        const employees = state.employees.filter((item) => item.name.toLocaleLowerCase("pt-BR").includes(query)).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+        const rows = employees.map((item) => `<tr><td>${personCell(item.name)}</td><td class="money">${money(item.rate)}</td><td>${item.pixKey ? `<span class="pill pill-green">${escapeHtml(item.pixKeyType || "Pix")}</span><div class="field-hint">${escapeHtml(item.pixKey)}</div>` : '<span class="pill pill-amber">Sem chave Pix</span>'}</td><td><button class="text-button" type="button" data-edit-employee="${escapeHtml(item.id)}">Editar</button> <button class="danger-link" type="button" data-delete-employee="${escapeHtml(item.id)}">Excluir</button></td></tr>`);
+        return `${heading("CADASTRO DA EQUIPE", "Funcionários", "Cadastre o valor da diária e a chave Pix para facilitar o pagamento semanal.", button("Novo funcionário", "new-employee", "primary", '<path d="M12 5v14M5 12h14"/>'))}
+          <section class="panel"><div class="filter-bar"><div class="field search-field"><label for="employee-search">Buscar funcionário</label><input id="employee-search" type="search" placeholder="Digite um nome..." value="${escapeHtml(employeeSearch)}"></div><span class="field-hint">${employees.length} funcionário${employees.length === 1 ? "" : "s"}</span></div>
+          ${table(["Funcionário", "Diária padrão", "Chave Pix", "Ações"], rows, "Cadastre um funcionário para começar.")}</section>`;
+      }
+      function attendancePage() {
+        const rows = state.attendances.slice().sort((a, b) => b.date.localeCompare(a.date) || employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR"))
+          .map((item) => `<tr><td>${dateLabel(item.date)}</td><td>${personCell(employeeName(item.employeeId))}</td><td><span class="pill pill-green">Presente</span></td><td class="money">${money(item.rate)}</td><td><button class="danger-link" type="button" data-delete-attendance="${escapeHtml(item.id)}">Excluir</button></td></tr>`);
+        return `${heading("REGISTRO DIÁRIO", "Presenças", "Registre quem trabalhou e quanto vale a diária daquele dia.", button("Lançar presença", "new-attendance", "primary", '<path d="M12 5v14M5 12h14"/>'))}
+          <section class="panel"><div class="panel-head"><div><div class="panel-title">Histórico de presenças</div><div class="panel-subtitle">Cada presença fica vinculada a um funcionário, uma data e um valor.</div></div></div>
+          ${table(["Data", "Funcionário", "Status", "Diária", "Ações"], rows, "Lance uma presença para ela aparecer aqui.")}</section>`;
+      }
+      function advancesPage() {
+        const rows = state.advances.slice().sort((a, b) => b.date.localeCompare(a.date))
+          .map((item) => `<tr><td>${dateLabel(item.date)}</td><td>${personCell(employeeName(item.employeeId))}</td><td class="money">${money(item.amount)}</td><td>${escapeHtml(item.note || "—")}</td><td><button class="danger-link" type="button" data-delete-advance="${escapeHtml(item.id)}">Excluir</button></td></tr>`);
+        return `${heading("CONTROLE DE ADIANTAMENTOS", "Adiantamentos", "Registre valores antecipados; eles serão descontados no fechamento semanal.", button("Registrar adiantamento", "new-advance", "primary", '<path d="M12 5v14M5 12h14"/>'))}
+          <section class="panel"><div class="panel-head"><div><div class="panel-title">Histórico de adiantamentos</div><div class="panel-subtitle">O valor é descontado do pagamento da semana correspondente.</div></div></div>
+          ${table(["Data", "Funcionário", "Valor", "Observação", "Ações"], rows, "Nenhum adiantamento registrado.")}</section>`;
+      }
+      function paymentsPage() {
+        const period = weekTotals();
+        const rows = period.rows.sort((a, b) => employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR")).map((row) => {
+          const balance = row.earned - row.advanced;
+          const payment = state.payments.find((item) => item.employeeId === row.employeeId && item.periodStart === period.start && item.periodEnd === period.end);
+          const employee = state.employees.find((item) => item.id === row.employeeId);
+          const status = payment ? `<span class="pill pill-green">Pago · ${dateLabel(payment.paidAt)}</span>` : balance > 0 ? '<span class="pill pill-amber">Pendente</span>' : '<span class="pill pill-red">Sem saldo</span>';
+          const actions = payment
+            ? `<button class="danger-link" type="button" data-undo-payment="${escapeHtml(payment.id)}">Desfazer</button>`
+            : `<button class="btn btn-light" type="button" data-copy-pix="${escapeHtml(row.employeeId)}" ${employee?.pixKey ? "" : "disabled"}>Copiar Pix</button><button class="btn btn-primary" type="button" data-mark-paid="${escapeHtml(row.employeeId)}" ${balance > 0 ? "" : "disabled"}>Marcar pago</button>`;
+          return `<tr><td>${personCell(employeeName(row.employeeId))}</td><td>${row.days}</td><td class="money">${money(row.earned)}</td><td class="money">${money(row.advanced)}</td><td class="money">${money(balance)}</td><td>${employee?.pixKey ? `<span class="field-hint">${escapeHtml(employee.pixKey)}</span>` : '<span class="field-hint">Cadastre a chave Pix</span>'}</td><td>${status}</td><td><div class="payment-actions">${actions}</div></td></tr>`;
+        });
+        const earned = period.rows.reduce((sum, row) => sum + row.earned, 0);
+        const advanced = period.rows.reduce((sum, row) => sum + row.advanced, 0);
+        const paid = state.payments.filter((item) => item.periodStart === period.start && item.periodEnd === period.end).reduce((sum, item) => sum + Number(item.amount), 0);
+        return `${heading("FECHAMENTO DA EQUIPE", "Pagamentos semanais", "Confira quem trabalhou, copie a chave Pix e marque as transferências que já realizou.")}
+          <section class="panel"><div class="filter-bar"><div class="field"><label for="payroll-date">Escolha um dia da semana</label><input id="payroll-date" type="date" value="${escapeHtml(payrollDate)}"></div><button class="btn btn-light" type="button" data-action="current-week">Esta semana</button><div class="date-summary"><span>${dateLabel(period.start)} — ${dateLabel(period.end)}</span><strong>${period.rows.length} funcionário${period.rows.length === 1 ? "" : "s"} com registro</strong></div></div>
+            <div class="report-totals"><div class="report-total"><span>Total em diárias</span><strong>${money(earned)}</strong></div><div class="report-total"><span>Adiantamentos</span><strong>${money(advanced)}</strong></div><div class="report-total net"><span>Pagamentos marcados</span><strong>${money(paid)}</strong></div></div>
+            ${table(["Funcionário", "Dias", "Diárias", "Adiantamentos", "Saldo", "Chave Pix", "Status", "Ações"], rows, "Registre presenças para calcular o fechamento desta semana.")}
+            <div class="table-footer"><span>O site não movimenta dinheiro. Faça a transferência no seu banco e depois marque como paga.</span></div></section>`;
+      }
+      function showModal(title, description, body, onSubmit) {
+        const root = document.getElementById("modal-root");
+        root.innerHTML = `<div class="modal-backdrop" data-dismiss><form class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><div class="modal-title">${title}</div><div class="modal-description">${description}</div></div><button class="close-button" type="button" data-close aria-label="Fechar">&times;</button></div><div class="modal-body">${body}</div><div class="modal-foot"><button class="btn btn-light" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Salvar</button></div></form></div>`;
+        const form = root.querySelector("form");
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const submit = form.querySelector('[type="submit"]');
+          submit.disabled = true;
+          try {
+            if (await onSubmit(new FormData(form))) root.innerHTML = "";
+          } finally {
+            if (submit.isConnected) submit.disabled = false;
+          }
+        });
+        root.querySelectorAll("[data-close]").forEach((item) => item.addEventListener("click", () => { root.innerHTML = ""; }));
+        root.querySelector(".modal-backdrop").addEventListener("click", (event) => {
+          if (event.target.hasAttribute("data-dismiss")) root.innerHTML = "";
+        });
+        root.querySelector("input,select")?.focus();
+      }
+      function employeeOptions(selected = "") {
+        return state.employees.slice().sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+          .map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === selected ? "selected" : ""}>${escapeHtml(item.name)}</option>`).join("");
+      }
+      function employeeModal(id = "") {
+        const employee = state.employees.find((item) => item.id === id);
+        const pixTypes = [["cpf", "CPF"], ["cnpj", "CNPJ"], ["email", "E-mail"], ["phone", "Telefone"], ["random", "Aleatória"]];
+        showModal(employee ? "Editar funcionário" : "Novo funcionário", "Informe os dados para calcular as diárias e facilitar o Pix semanal.", `
+          <div class="field full"><label for="employee-name">Nome completo</label><input id="employee-name" name="name" maxlength="100" required value="${escapeHtml(employee?.name || "")}" placeholder="Ex.: João da Silva"></div>
+          <div class="field full"><label for="employee-rate">Diária padrão (R$)</label><input id="employee-rate" name="rate" type="number" min="0.01" step="0.01" required value="${employee?.rate ?? "110.00"}"></div>
+          <div class="field"><label for="pix-type">Tipo da chave Pix</label><select id="pix-type" name="pixKeyType"><option value="">Não cadastrado</option>${pixTypes.map(([value, label]) => `<option value="${value}" ${employee?.pixKeyType === value ? "selected" : ""}>${label}</option>`).join("")}</select></div>
+          <div class="field"><label for="pix-key">Chave Pix</label><input id="pix-key" name="pixKey" maxlength="160" autocomplete="off" value="${escapeHtml(employee?.pixKey || "")}" placeholder="Chave Pix do funcionário"></div>
+          <div class="field-hint full">Confira a chave com o funcionário. Ela será visível apenas na sua conta.</div>`, async (formData) => {
+          const name = String(formData.get("name") || "").trim();
+          const rate = Number(formData.get("rate"));
+          const pixKey = String(formData.get("pixKey") || "").trim();
+          const pixKeyType = String(formData.get("pixKeyType") || "");
+          if (!name || !Number.isFinite(rate) || rate <= 0) { showToast("Informe um nome e uma diária válida."); return false; }
+          if (Boolean(pixKey) !== Boolean(pixKeyType)) { showToast("Informe o tipo e a chave Pix, ou deixe ambos vazios."); return false; }
+          if (state.employees.some((item) => item.id !== id && item.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) { showToast("Já existe um funcionário com esse nome."); return false; }
+          if (employee) Object.assign(employee, { name, rate, pixKey, pixKeyType });
+          else state.employees.push({ id: uid(), name, rate, pixKey, pixKeyType });
+          await persist("Cadastro salvo.");
+          render();
+          return true;
+        });
+      }
+      function attendanceModal() {
+        if (!state.employees.length) { showToast("Cadastre um funcionário antes de lançar presenças."); currentPage = "equipe"; render(); return; }
+        showModal("Lançar presença", "Registre a data e o valor da diária deste funcionário.", `
+          <div class="field"><label for="attendance-date">Data</label><input id="attendance-date" name="date" type="date" required value="${today()}"></div>
+          <div class="field"><label for="attendance-employee">Funcionário</label><select id="attendance-employee" name="employeeId" required><option value="">Selecione</option>${employeeOptions()}</select></div>
+          <div class="field full"><label for="attendance-rate">Valor da diária (R$)</label><input id="attendance-rate" name="rate" type="number" min="0.01" step="0.01" required></div>`, async (formData) => {
+          const employee = state.employees.find((item) => item.id === formData.get("employeeId"));
+          const date = String(formData.get("date") || "");
+          const rate = Number(formData.get("rate"));
+          if (!employee || !date || !Number.isFinite(rate) || rate <= 0) { showToast("Confira os dados da presença."); return false; }
+          if (state.attendances.some((item) => item.employeeId === employee.id && item.date === date)) { showToast("Esta presença já foi lançada para essa pessoa e data."); return false; }
+          state.attendances.push({ id: uid(), employeeId: employee.id, date, rate });
+          await persist("Presença registrada.");
+          render();
+          return true;
+        });
+        document.getElementById("attendance-employee").addEventListener("change", (event) => {
+          const employee = state.employees.find((item) => item.id === event.target.value);
+          document.getElementById("attendance-rate").value = employee ? Number(employee.rate).toFixed(2) : "";
+        });
+      }
+      function advanceModal() {
+        if (!state.employees.length) { showToast("Cadastre um funcionário antes de registrar adiantamentos."); currentPage = "equipe"; render(); return; }
+        showModal("Registrar adiantamento", "Só é possível registrar adiantamento para quem trabalhou na data escolhida.", `
+          <div class="field"><label for="advance-date">Data</label><input id="advance-date" name="date" type="date" required value="${today()}"></div>
+          <div class="field"><label for="advance-employee">Funcionário</label><select id="advance-employee" name="employeeId" required><option value="">Selecione</option>${employeeOptions()}</select></div>
+          <div class="field"><label for="advance-amount">Valor (R$)</label><input id="advance-amount" name="amount" type="number" min="0.01" step="0.01" required></div>
+          <div class="field"><label for="advance-note">Observação</label><input id="advance-note" name="note" maxlength="120" placeholder="Opcional"></div>`, async (formData) => {
+          const employeeId = String(formData.get("employeeId") || "");
+          const date = String(formData.get("date") || "");
+          const amount = Number(formData.get("amount"));
+          const worked = state.attendances.some((item) => item.employeeId === employeeId && item.date === date);
+          if (!worked || !Number.isFinite(amount) || amount <= 0) { showToast("Selecione alguém com presença na data e informe um valor válido."); return false; }
+          state.advances.push({ id: uid(), employeeId, date, amount, note: String(formData.get("note") || "").trim() });
+          await persist("Adiantamento registrado.");
+          render();
+          return true;
+        });
+        const dateInput = document.getElementById("advance-date");
+        const employeeInput = document.getElementById("advance-employee");
+        const refreshEmployees = () => {
+          const workedIds = new Set(state.attendances.filter((item) => item.date === dateInput.value).map((item) => item.employeeId));
+          const available = state.employees.filter((item) => workedIds.has(item.id));
+          employeeInput.innerHTML = `<option value="">${available.length ? "Selecione" : "Ninguém trabalhou nesta data"}</option>${available.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("")}`;
+          employeeInput.disabled = available.length === 0;
+        };
+        dateInput.addEventListener("change", refreshEmployees);
+        refreshEmployees();
+      }
+      async function persist(successMessage) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+        } catch (error) {
+          console.error("Não foi possível salvar o cache local:", error);
+          showToast("Não foi possível salvar uma cópia local dos dados.");
+        }
+        const snapshot = JSON.parse(JSON.stringify(state));
+        const task = saveQueue.then(async () => {
+          const { error } = await client.rpc("save_diaria_state", { p_state: toDatabaseState(snapshot) });
+          if (error) throw error;
+        });
+        saveQueue = task.catch(() => {});
+        try {
+          await task;
+          showToast(successMessage);
+          return true;
+        } catch (error) {
+          console.error("Falha ao salvar no Supabase:", error);
+          showToast("Falha ao sincronizar. A alteração ficou neste navegador; verifique a conexão e tente novamente.");
+          return false;
+        }
+      }
+      function toDatabaseState(snapshot) {
+        return {
+          employees: snapshot.employees.map((item) => ({ id: item.id, name: item.name, rate: item.rate, pix_key: item.pixKey || "", pix_key_type: item.pixKeyType || "" })),
+          attendances: snapshot.attendances.map((item) => ({ id: item.id, employee_id: item.employeeId, date: item.date, rate: item.rate })),
+          advances: snapshot.advances.map((item) => ({ id: item.id, employee_id: item.employeeId, date: item.date, amount: item.amount, note: item.note || "" })),
+          payments: snapshot.payments.map((item) => ({ id: item.id, employee_id: item.employeeId, period_start: item.periodStart, period_end: item.periodEnd, amount: item.amount, paid_at: item.paidAt }))
+        };
+      }
+      async function loadData() {
+        document.getElementById("content").innerHTML = '<section class="panel"><div class="empty"><strong>Carregando seus dados...</strong>Conectando ao Supabase.</div></section>';
+        const [employees, attendances, advances, payments] = await Promise.all([
+          client.from("employees").select("id,name,rate,pix_key,pix_key_type"),
+          client.from("attendances").select("id,employee_id,date,rate"),
+          client.from("advances").select("id,employee_id,date,amount,note"),
+          client.from("weekly_payments").select("id,employee_id,period_start,period_end,amount,paid_at")
+        ]);
+        for (const result of [employees, attendances, advances, payments]) if (result.error) throw result.error;
+        state.employees = employees.data.map((item) => ({ id: item.id, name: item.name, rate: Number(item.rate), pixKey: item.pix_key || "", pixKeyType: item.pix_key_type || "" }));
+        state.attendances = attendances.data.map((item) => ({ id: item.id, employeeId: item.employee_id, date: item.date, rate: Number(item.rate) }));
+        state.advances = advances.data.map((item) => ({ id: item.id, employeeId: item.employee_id, date: item.date, amount: Number(item.amount), note: item.note || "" }));
+        state.payments = payments.data.map((item) => ({ id: item.id, employeeId: item.employee_id, periodStart: item.period_start, periodEnd: item.period_end, amount: Number(item.amount), paidAt: item.paid_at }));
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); }
+        catch (error) { console.error("Não foi possível atualizar o cache local:", error); }
+        render();
+      }
+      function renderSetup(message = "") {
+        document.getElementById("content").innerHTML = `${heading("CONFIGURAÇÃO INICIAL", "Conecte seu Supabase", "Configure o banco para acessar os dados de equipe de qualquer dispositivo.")}<section class="auth-wrap"><div class="auth-card"><h2>Primeiro, conecte o banco</h2><p>Crie um projeto Supabase, execute o arquivo <strong>supabase.sql</strong> no SQL Editor e informe a URL do projeto e a chave pública (anon/publishable). Nunca use a chave secreta service_role no navegador.</p>${message ? `<div class="field-hint" role="status">${escapeHtml(message)}</div>` : ""}<form id="config-form"><div class="field"><label for="project-url">URL do projeto</label><input id="project-url" name="url" type="url" required placeholder="https://seu-projeto.supabase.co"></div><div class="field"><label for="public-key">Chave pública</label><input id="public-key" name="anonKey" type="password" required autocomplete="off" placeholder="anon / publishable key"></div><button class="btn btn-primary" type="submit">Conectar</button></form></div></section>`;
+        document.getElementById("config-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const values = new FormData(event.currentTarget);
+          const urlValue = String(values.get("url") || "").trim();
+          const anonKey = String(values.get("anonKey") || "").trim();
+          let url;
+          try { url = new URL(urlValue); } catch { renderSetup("Informe uma URL válida do projeto."); return; }
+          if (url.protocol !== "https:" || !url.hostname.endsWith(".supabase.co") || !anonKey) {
+            renderSetup("Use a URL HTTPS do Supabase e a chave pública do projeto.");
+            return;
+          }
+          localStorage.setItem(CONFIG_KEY, JSON.stringify({ url: url.origin, anonKey }));
+          window.location.reload();
+        });
+      }
+      function renderAuth(message = "") {
+        document.getElementById("content").innerHTML = `${heading("ACESSO SEGURO", "Entre na sua conta", "Seus dados ficam protegidos e isolados por usuário.")}<section class="auth-wrap"><div class="auth-card"><h2>Bem-vindo</h2><p>Entre com sua conta Supabase ou crie uma conta para começar a cadastrar a equipe.</p>${message ? `<div class="field-hint" role="status">${escapeHtml(message)}</div>` : ""}<form id="auth-form"><div class="field"><label for="auth-email">E-mail</label><input id="auth-email" name="email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">Senha</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required></div><div class="auth-actions"><button class="btn btn-primary" type="submit" data-auth="login">Entrar</button><button class="btn btn-light" type="submit" data-auth="signup">Criar conta</button></div></form></div></section>`;
+        document.getElementById("auth-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const mode = event.submitter?.dataset.auth || "login";
+          const values = new FormData(form);
+          const email = String(values.get("email") || "").trim();
+          const password = String(values.get("password") || "");
+          form.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+          try {
+            const result = mode === "signup"
+              ? await client.auth.signUp({ email, password })
+              : await client.auth.signInWithPassword({ email, password });
+            if (result.error) throw result.error;
+            if (!result.data.session) { renderAuth("Conta criada. Confirme seu e-mail e depois entre."); return; }
+            user = result.data.user;
+            await loadData();
+          } catch (error) {
+            console.error("Falha na autenticação:", error);
+            renderAuth(error.message || "Não foi possível entrar. Verifique os dados e tente novamente.");
+          }
+        });
+      }
+      async function initialize() {
+        renderNav();
+        if (!config) { renderSetup(); return; }
+        if (!window.supabase?.createClient) { renderSetup("Não foi possível carregar o SDK do Supabase. Confira sua conexão com a internet."); return; }
+        try {
+          client = window.supabase.createClient(config.url, config.anonKey);
+          const { data, error } = await client.auth.getSession();
+          if (error) throw error;
+          user = data.session?.user || null;
+          if (!user) { renderAuth(); return; }
+          await loadData();
+        } catch (error) {
+          console.error("Falha ao conectar ao Supabase:", error);
+          document.getElementById("content").innerHTML = `${heading("ERRO DE CONEXÃO", "Não foi possível carregar os dados", "Verifique se o arquivo SQL foi executado e se a conexão está correta.")}<section class="panel"><div class="empty"><strong>${escapeHtml(error.message || "Falha na conexão.")}</strong><button class="btn btn-light" type="button" id="retry">Tentar novamente</button></div></section>`;
+          document.getElementById("retry").addEventListener("click", initialize);
+        }
+      }
+      function bindContent() {
+        document.querySelectorAll("[data-page]").forEach((element) => element.addEventListener("click", () => {
+          currentPage = element.dataset.page;
+          render();
+        }));
+        document.querySelectorAll("[data-action]").forEach((element) => element.addEventListener("click", () => {
+          const action = element.dataset.action;
+          if (action === "new-employee") employeeModal();
+          if (action === "new-attendance") attendanceModal();
+          if (action === "new-advance") advanceModal();
+          if (action === "go-payments") { currentPage = "pagamentos"; render(); }
+          if (action === "current-week") { payrollDate = today(); render(); }
+        }));
+        const search = document.getElementById("employee-search");
+        if (search) search.addEventListener("input", () => {
+          employeeSearch = search.value;
+          const cursor = search.selectionStart;
+          render();
+          const next = document.getElementById("employee-search");
+          next.focus();
+          next.setSelectionRange(cursor, cursor);
+        });
+        const payrollInput = document.getElementById("payroll-date");
+        if (payrollInput) payrollInput.addEventListener("change", () => { payrollDate = payrollInput.value || today(); render(); });
+        document.querySelectorAll("[data-edit-employee]").forEach((element) => element.addEventListener("click", () => employeeModal(element.dataset.editEmployee)));
+        document.querySelectorAll("[data-delete-employee]").forEach((element) => element.addEventListener("click", async () => {
+          const employee = state.employees.find((item) => item.id === element.dataset.deleteEmployee);
+          if (!employee || !confirm(`Excluir ${employee.name} e todos os lançamentos vinculados?`)) return;
+          state.employees = state.employees.filter((item) => item.id !== employee.id);
+          state.attendances = state.attendances.filter((item) => item.employeeId !== employee.id);
+          state.advances = state.advances.filter((item) => item.employeeId !== employee.id);
+          state.payments = state.payments.filter((item) => item.employeeId !== employee.id);
+          await persist("Funcionário e registros vinculados excluídos.");
+          render();
+        }));
+        document.querySelectorAll("[data-delete-attendance]").forEach((element) => element.addEventListener("click", async () => {
+          if (!confirm("Excluir esta presença?")) return;
+          state.attendances = state.attendances.filter((item) => item.id !== element.dataset.deleteAttendance);
+          await persist("Presença excluída.");
+          render();
+        }));
+        document.querySelectorAll("[data-delete-advance]").forEach((element) => element.addEventListener("click", async () => {
+          if (!confirm("Excluir este adiantamento?")) return;
+          state.advances = state.advances.filter((item) => item.id !== element.dataset.deleteAdvance);
+          await persist("Adiantamento excluído.");
+          render();
+        }));
+        document.querySelectorAll("[data-copy-pix]").forEach((element) => element.addEventListener("click", async () => {
+          const employee = state.employees.find((item) => item.id === element.dataset.copyPix);
+          if (!employee?.pixKey) { showToast("Cadastre uma chave Pix para esse funcionário."); return; }
+          try {
+            await navigator.clipboard.writeText(employee.pixKey);
+            showToast(`Chave Pix de ${employee.name} copiada.`);
+          } catch (error) {
+            console.error("Não foi possível copiar a chave Pix:", error);
+            showToast("A cópia não foi permitida pelo navegador. Confira a chave no cadastro.");
+          }
+        }));
+        document.querySelectorAll("[data-mark-paid]").forEach((element) => element.addEventListener("click", async () => {
+          const period = weekTotals();
+          const row = period.rows.find((item) => item.employeeId === element.dataset.markPaid);
+          if (!row || row.earned - row.advanced <= 0) return;
+          const employee = state.employees.find((item) => item.id === row.employeeId);
+          if (!confirm(`Confirma que pagou ${money(row.earned - row.advanced)} para ${employee?.name} pelo Pix?`)) return;
+          state.payments.push({ id: uid(), employeeId: row.employeeId, periodStart: period.start, periodEnd: period.end, amount: row.earned - row.advanced, paidAt: new Date().toISOString() });
+          await persist("Pagamento semanal marcado como feito.");
+          render();
+        }));
+        document.querySelectorAll("[data-undo-payment]").forEach((element) => element.addEventListener("click", async () => {
+          if (!confirm("Desfazer o registro deste pagamento?")) return;
+          state.payments = state.payments.filter((item) => item.id !== element.dataset.undoPayment);
+          await persist("Registro de pagamento desfeito.");
+          render();
+        }));
+      }
+      document.getElementById("sign-out").addEventListener("click", async (event) => {
+        event.currentTarget.disabled = true;
+        try {
+          const { error } = await client.auth.signOut();
+          if (error) throw error;
+          user = null;
+          state.employees = [];
+          state.attendances = [];
+          state.advances = [];
+          state.payments = [];
+          currentPage = "inicio";
+          renderAuth();
+          event.currentTarget.hidden = true;
+        } catch (error) {
+          console.error("Falha ao sair:", error);
+          showToast("Não foi possível encerrar a sessão.");
+        } finally {
+          event.currentTarget.disabled = false;
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") document.getElementById("modal-root").innerHTML = "";
+      });
+      initialize();
+    })();
+  </script>
+</body>
+</html>
